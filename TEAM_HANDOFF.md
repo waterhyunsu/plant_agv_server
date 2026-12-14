@@ -15,7 +15,7 @@
 ## 실행
 
 ```powershell
-cd plant_agv_server_v1
+cd plant_agv_server
 python -m pip install -r requirements.txt
 python -m uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
 ```
@@ -30,7 +30,7 @@ Swagger: `http://<서버-PC-IP>:8000/docs`
 
 ### AGV Arduino
 
-`GET /api/agv/command`를 polling하고, `GO_TO_PLANT`이면 `target_position`으로 이동한다. 이동·도착·오류는 `POST /api/agv/telemetry`로 전송한다.
+`GET /api/agv/command`를 polling하고, `GO`이면 `plant_id`에 해당하는 화분으로 이동한다. 도착 시에는 작업 ID와 `STOP`을 보내고, `RETURN`을 받으면 복귀한다. 이동·도착·오류는 `POST /api/agv/telemetry`로 전송한다.
 
 ### 급수 모터 Arduino2
 
@@ -44,11 +44,13 @@ Swagger: `http://<서버-PC-IP>:8000/docs`
 
 ## 통합 테스트
 
-1. `POST /api/plants/3/moisture`에 `20` 전송 → AUTO Task 생성 확인
-2. `GET /api/agv/command` → `GO_TO_PLANT` 확인
-3. `POST /api/agv/telemetry`에 `ARRIVED` 전송
+새 DB에서 시작한다. 예시의 `task_id`는 첫 번째 응답의 실제 값으로 대체한다.
+
+1. `POST /api/plants/1/moisture`에 `{"moisture": 20}` 전송 → AUTO Task 생성 확인
+2. `GET /api/agv/command` → `GO` 확인
+3. `POST /api/agv/telemetry`에 `{"task_id": 1, "state": "STOP"}` 전송 → 작업 상태 `ARRIVED` 확인
 4. `GET /api/watering/command` → `WATER`, `amount_ml` 확인
-5. `POST /api/watering/telemetry`에 `COMPLETED` 전송
+5. `POST /api/watering/telemetry`에 `{"task_id": 1, "state": "COMPLETED"}` 전송
 6. `/api/watering/tasks`의 COMPLETED와 `/api/watering/log`의 SUCCESS 확인
 
 ## API 변경 원칙

@@ -2,9 +2,9 @@
 
 ## 공통
 
-- Base URL: `http://192.168.0.51:8000`
+- Base URL: `http://127.0.0.1:8000`
 - 통신: HTTP REST / JSON / Wi-Fi
-- Swagger: `http://192.168.0.51:8000/docs`
+- Swagger: `http://127.0.0.1:8000/docs`
 - 급수 장치: **급수 모터 Arduino2**. Trailer는 사용하지 않는다.
 
 ## 핵심 자동 급수 흐름
@@ -24,7 +24,7 @@ Task 상태: `QUEUED → MOVING → ARRIVED → WATERING → COMPLETED`
 { "moisture": 20 }
 ```
 
-수분값이 임계값보다 낮고 이전 상태가 NORMAL이면 AUTO Task를 하나 생성한다.
+수분값이 임계값보다 낮고 새로 건조 상태가 되었으며 활성 작업이 없으면 AUTO Task를 하나 생성한다.
 
 ## AGV
 
@@ -32,36 +32,36 @@ Task 상태: `QUEUED → MOVING → ARRIVED → WATERING → COMPLETED`
 
 ```json
 {
-  "command": "GO_TO_PLANT",
+  "command": "GO",
   "task_id": 1,
-  "plant_id": 3,
-  "target_position": 200,
-  "amount_ml": 80
+  "plant_id": 1
 }
 ```
 
-작업이 없으면 `{ "command": "WAIT" }`를 반환한다.
+마지막 작업 완료 후 복귀가 필요하면 `{ "command": "RETURN", "task_id": 1 }`을 반환한다. 그 밖에 이동 명령이 없으면 `{ "command": "WAIT" }`를 반환한다.
 
 ### POST /api/agv/telemetry
 
 ```json
-{ "task_id": 1, "state": "ARRIVED", "position": 200, "battery": 86 }
+{ "task_id": 1, "state": "STOP" }
 ```
 
-상태: `STOP`, `GO`, `TURN`, `ERROR`
+작업 ID와 함께 `STOP`을 보내면 대기·이동 중인 해당 작업이 `ARRIVED`로 바뀐다.
+
+허용하는 장치 상태는 `STOP`, `GO`, `TURN`, `ERROR`다.
 
 ## 급수 모터 Arduino2
 
 ### GET /api/watering/command
 
-AGV가 도착해 `ARRIVED` 상태인 Task를 가져간다.
+도착한 작업을 급수 중으로 바꾸고 급수 명령을 반환한다. 이미 급수 중인 작업을 조회해도 같은 명령을 반환한다.
 
 ```json
-{ "command": "WATER", "task_id": 1, "plant_id": 3, "amount_ml": 80 }
+{ "command": "WATER", "task_id": 1, "plant_id": 1, "amount_ml": 80 }
 ```
 
 Arduino2는 `amount_ml`을 기준으로 모터 시간 또는 유량 제어를 수행한다.
-작업이 없으면 `{ "command": "WAIT" }`를 반환한다.
+급수할 작업이 없으면 `{ "command": "WAIT" }`를 반환한다.
 
 ### POST /api/watering/telemetry
 
